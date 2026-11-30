@@ -1,23 +1,26 @@
 {
   "schema": "day16-codex-v1",
-  "group_id": "",
+  "group_id": "03119",
   "track": "D",
   "status": "draft",
   "protocol": {
-    "pool": "",
+    "pool": "120 ảnh PNG đầu tiên theo tên trong kitti_full/images/train của bản KITTI từ Ultralytics assets",
     "evaluation_unit": "scene",
     "baseline": {
-      "name": "",
+      "name": "Đếm ảnh thô theo từng ô điều kiện trên cùng 120 ảnh",
       "seed": null
     },
     "proposed": {
-      "name": "",
+      "name": "Đếm scene_id duy nhất theo từng ô sau khi đối chiếu và gộp ảnh cùng cảnh",
       "seed": null
     },
-    "split_rule": "",
-    "verification_rule": "",
-    "scene_basis": "verified",
-    "coverage_axes": [],
-    "grouping_rule": ""
+    "split_rule": "Không chia train/test; đối chứng và phương pháp đề xuất dùng cùng 120 ảnh, cùng nhãn, cùng định nghĩa ô và cùng quota. Một cảnh có thể thuộc nhiều ô nhưng chỉ đếm một lần trong mỗi ô.",
+    "verification_rule": "Xem cả 120 ảnh để gán cảnh theo mốc nền và góc máy; kiểm bằng mắt mọi cặp pHash<=8, ghi cả cặp bị gộp sai và cặp cùng cảnh bị bỏ sót. Đối chiếu lớp đối tượng với nhãn YOLO; trường hợp không xác định ghi unknown. Không coi pHash hoặc tên file là nhãn thật.",
+    "scene_basis": "estimate",
+    "coverage_axes": [
+      "vru_presence",
+      "road_vehicle_count_bin"
+    ],
+    "grouping_rule": "Hai ảnh cùng cảnh khi có cùng vị trí/góc máy và các mốc nền tĩnh ở cùng vị trí tương đối; đối tượng di chuyển không tạo cảnh mới. pHash<=8 chỉ tạo ứng viên; việc gộp cần đối chiếu trực quan. Không đủ căn cứ thì scene_id=unknown, không tự coi là cảnh độc lập."
   }
 }

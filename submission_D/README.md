@@ -2,6 +2,33 @@
 
 So sánh số ảnh trước khi gộp với số cảnh khác nhau sau khi gộp. Tìm các điều kiện còn thiếu và đề xuất thu bù. Đây là bài làm theo nhóm.
 
+## Protocol của nhóm 03119 — đã chốt, chưa hoàn tất kiểm chứng
+
+**Kho và đơn vị đo.** Dùng cùng 120 ảnh PNG đầu tiên theo thứ tự tên trong `kitti_full/images/train` (gói KITTI từ Ultralytics assets) cho cả đối chứng và phương pháp đề xuất. Đối chứng đếm **ảnh** theo ô; phương pháp đề xuất đếm **cảnh** khác nhau theo ô. Không chia train/test vì đây là kiểm tra độ phủ của một kho cố định, không phải đánh giá mô hình dự đoán. Không thay ảnh, ngưỡng hay quota sau khi nhìn kết quả sau gộp.
+
+**Một cảnh** là một vị trí và góc máy mà các mốc nền tĩnh (mặt đường, nhà, cây, biển báo...) giữ gần như cùng vị trí tương đối. Xe/người di chuyển trong khung không tạo cảnh mới. Cùng tuyến đường, cùng loại đường hoặc tên file gần nhau chưa đủ để kết luận cùng cảnh. Khi không chắc, ghi `scene_id=unknown` và `group_id=unknown`; nếu `group_id` thực sự là mã cảnh thì hai mã phải khớp. Chưa có metadata chuỗi/thời gian để chứng minh mọi ảnh, vì vậy `scene_basis=estimate`; chỉ đổi thành `verified` khi đã xác minh đầy đủ bằng metadata đáng tin hoặc kiểm tay có ghi bằng chứng.
+
+**Trục độ phủ đo bằng nhãn có sẵn.** File `kitti_full/kitti.yaml` quy định lớp `0 car`, `1 van`, `2 truck`, `3 pedestrian`, `4 Person_sitting`, `5 cyclist`, `6 tram`, `7 misc`. Với từng ảnh, đọc file YOLO cùng tên trong `kitti_full/labels/train/`:
+
+- `vru_presence`: có ít nhất một lớp 3/4/5 (`vru`) hoặc không có (`no_vru`).
+- `road_vehicle_count_bin`: số đối tượng lớp 0/1/2/6 là 0–1 (`veh_0_1`) hoặc ít nhất 2 (`veh_2plus`). Lớp 7 không dùng để xác định hai trục.
+- Nếu thiếu/không đọc được nhãn, ghi `cell_id=unknown`, không tự coi là không có đối tượng. Ô điều kiện là **thành phần đối tượng được gắn nhãn trong ảnh**, không suy ra thời tiết/ngày đêm.
+
+| `cell_id` | Điều kiện | `target` |
+| --- | --- | ---: |
+| `no_vru_veh_0_1` | Không có lớp 3/4/5; có 0–1 lớp 0/1/2/6 | 15 cảnh |
+| `no_vru_veh_2plus` | Không có lớp 3/4/5; có ≥2 lớp 0/1/2/6 | 15 cảnh |
+| `vru_veh_0_1` | Có lớp 3/4/5; có 0–1 lớp 0/1/2/6 | 15 cảnh |
+| `vru_veh_2plus` | Có lớp 3/4/5; có ≥2 lớp 0/1/2/6 | 15 cảnh |
+
+Quota 15 cảnh/ô là mục tiêu cân bằng **cho PoC**, không phải yêu cầu vận hành hay kết luận thống kê. Cả bốn ô đều có ảnh trong kiểm tra nhãn sơ bộ; quota không được chỉnh theo số cảnh sau gộp. Một cảnh có thể xuất hiện ở nhiều ô khi thành phần đối tượng thay đổi; chỉ đếm cảnh đó một lần **trong mỗi ô**.
+
+**Quy tắc gộp và kiểm.** Tính pHash 64 bit cho tất cả ảnh; khoảng cách Hamming ≤ 8 chỉ tạo cặp **ứng viên**. Trước khi dùng số liệu cuối, xem **cả 120 ảnh** để lập nhóm cảnh theo mốc nền/góc máy; kiểm trực quan cả 7 cặp ứng viên và đối chiếu nhóm kiểm tay để tìm cặp cùng cảnh mà pHash bỏ sót. Ghi vào `pairs.csv`: `grouped=true/false` theo kết quả ngưỡng, `near_duplicate=true/false` theo kiểm trực quan, `reference` trỏ tới ghi chú ID và lý do trong báo cáo; ghi cả gộp sai và bỏ sót. Quan sát sơ bộ thấy `000028` và `000130` có cùng nền cố định dù pHash cách nhau 16; đây là ca cần hai thành viên kiểm lại, chưa phải nhãn cuối. Không dùng script pHash làm bằng chứng kiểm tay.
+
+**Bảng phải xuất và cách tính.** Với mỗi ô, báo `target`, `n_images` (đối chứng), `n_scenes_known` (số `scene_id` khác `unknown`), `n_scene_unknown` (số ảnh chưa xác định cảnh), `gap_images=max(0,target-n_images)` và khoảng thiếu cảnh. Nếu gọi `K=n_scenes_known`, `U=n_scene_unknown`, thì số cảnh thật nằm trong `[K,K+U]`; khoảng thiếu nằm trong `[max(0,target-(K+U)), max(0,target-K)]`. Khi `U=0`, khoảng này thành một số chính xác. Báo riêng ảnh có `cell_id=unknown`; không tính chúng vào bốn ô hoặc coi mỗi ảnh không rõ cảnh là một cảnh độc lập. Bảng trong báo cáo cần dẫn tới `data_manifest.csv`, `evidence/observations.csv`, `evidence/pairs.csv`, `evidence/quota.csv` và ghi số cặp đã kiểm, ca sai/giới hạn, kế hoạch thu bù từng ô.
+
+**Tình trạng CSV hiện tại:** `data_manifest.csv` và `observations.csv` vẫn mang mã cảnh chung và ô `day_unknown` từ lần chạy sơ bộ; `pairs.csv` đang có 7 giá trị `near_duplicate=true` do script điền tự động. Các giá trị này **không phù hợp protocol đã chốt** và phải được thay bằng kết quả gán nhãn/kiểm tay trước khi tính bảng cuối hoặc chuyển `status` khỏi `draft`. Không chạy lại `analyze_duplicates.py` sau khi sửa CSV bằng tay cho tới khi script được tách đầu ra ứng viên để tránh ghi đè.
+
 ## Nộp bài theo 4 bước
 
 1. Sao chép cả thư mục mẫu của đề D. Giữ nguyên tên tệp và tiêu đề cột CSV.
