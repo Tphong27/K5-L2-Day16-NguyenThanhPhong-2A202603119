@@ -27,7 +27,7 @@ Quota 15 cảnh/ô là mục tiêu cân bằng **cho PoC**, không phải yêu c
 
 **Bảng phải xuất và cách tính.** Với mỗi ô, báo `target`, `n_images` (đối chứng), `n_scenes_known` (số `scene_id` khác `unknown`), `n_scene_unknown` (số ảnh chưa xác định cảnh), `gap_images=max(0,target-n_images)` và khoảng thiếu cảnh. Nếu gọi `K=n_scenes_known`, `U=n_scene_unknown`, thì số cảnh thật nằm trong `[K,K+U]`; khoảng thiếu nằm trong `[max(0,target-(K+U)), max(0,target-K)]`. Khi `U=0`, khoảng này thành một số chính xác. Báo riêng ảnh có `cell_id=unknown`; không tính chúng vào bốn ô hoặc coi mỗi ảnh không rõ cảnh là một cảnh độc lập. Bảng trong báo cáo cần dẫn tới `data_manifest.csv`, `evidence/observations.csv`, `evidence/pairs.csv`, `evidence/quota.csv` và ghi số cặp đã kiểm, ca sai/giới hạn, kế hoạch thu bù từng ô.
 
-**Tình trạng CSV hiện tại:** `data_manifest.csv` và `observations.csv` vẫn mang mã cảnh chung và ô `day_unknown` từ lần chạy sơ bộ; `pairs.csv` đang có 7 giá trị `near_duplicate=true` do script điền tự động. Các giá trị này **không phù hợp protocol đã chốt** và phải được thay bằng kết quả gán nhãn/kiểm tay trước khi tính bảng cuối hoặc chuyển `status` khỏi `draft`. Không chạy lại `analyze_duplicates.py` sau khi sửa CSV bằng tay cho tới khi script được tách đầu ra ứng viên để tránh ghi đè.
+**Tình trạng CSV hiện tại:** `data_manifest.csv` và `observations.csv` vẫn mang mã cảnh chung và ô `day_unknown` từ lần chạy sơ bộ; `pairs.csv` đang có 7 giá trị `near_duplicate=true` do **phiên bản script cũ** tự điền. Các giá trị này **không phù hợp protocol đã chốt** và phải được thay bằng kết quả gán nhãn/kiểm tay trước khi tính bảng cuối hoặc chuyển `status` khỏi `draft`. Script `analyze_duplicates.py` hiện tại chỉ ghi `phash_candidates.csv`, nên có thể chạy lại mà không ghi đè các CSV cần kiểm tay.
 
 ## Nộp bài theo 4 bước
 
@@ -128,24 +128,41 @@ img-01,img-02,true,true,README.md
 
 ### Vấn đề và nghiên cứu
 
-[Nêu phạm vi, giả thuyết, ít nhất một tài liệu kỹ thuật đáng tin cậy đã đọc và lý do chọn phương pháp.]
+**Câu hỏi:** cùng một kho 120 ảnh, nếu đếm ảnh thô thay vì cảnh khác nhau thì đánh giá độ phủ của bốn ô đối tượng bị lệch bao nhiêu? Giả thuyết là một số ảnh có cùng góc máy/nền tĩnh nên đếm ảnh có thể lạc quan hơn đếm cảnh. Đây là giả thuyết cần kiểm, **chưa có số cảnh đã xác minh**.
+
+Đã đọc [Christoph Zauner, *Implementation and Benchmarking of Perceptual Image Hash Functions* (2010)](https://www.phash.org/docs/pubs/thesis_zauner.pdf) để hiểu cách dùng dấu vân tay thị giác và các giới hạn khi so sánh ảnh. Đã đối chiếu với [mã nguồn `phash` của ImageHash](https://github.com/JohannesBuchner/imagehash/blob/master/imagehash/__init__.py): bản Python dùng ảnh xám, thu về 32×32, lấy khối hệ số DCT 8×8 và so với trung vị để tạo 64 bit. Khoảng cách Hamming ≤ 8 là **ngưỡng ứng viên do nhóm chọn**, không phải ngưỡng được hai nguồn trên chứng minh là đúng cho KITTI. Ưu điểm là đơn giản, chạy CPU trên 120 ảnh; hạn chế là thay đổi người/xe hoặc góc chụp có thể làm bỏ sót/gộp sai. Vì vậy kiểm trực quan và đối chứng độc lập là bắt buộc.
 
 ### Dữ liệu và quyền sử dụng
 
-[Nêu lý do chọn dữ liệu, cách chia tập, số mẫu hoặc số cảnh và những giới hạn. Ghi quyền của dữ liệu, nhãn và mô hình nếu dùng. Nếu tự thu dữ liệu, mô tả cách xin đồng ý, bảo vệ người tham gia và giới hạn quyền xem. Ghi rõ nguồn nếu dùng dữ liệu diễn cảnh hoặc mô phỏng.]
+Kho 120 ảnh được chọn tất định theo tên từ 5.985 ảnh train của bản KITTI do Ultralytics đóng gói; file nhãn YOLO cùng tên dùng cho hai trục độ phủ. [Trang Ultralytics](https://docs.ultralytics.com/datasets/detect/kitti) mô tả bản đóng gói này có 5.985 ảnh train, 1.496 ảnh validation và 8 lớp. [Trang KITTI gốc](https://www.cvlibs.net/datasets/kitti/eval_object.php) mô tả bộ object detection gốc; **bản chia train/validation của mirror không phải chính bộ train 7.481 ảnh của trang gốc**. Chọn 120 ảnh đầu theo tên chỉ là cách lấy mẫu tái lập được, không phải mẫu ngẫu nhiên và không chứng minh quan hệ thời gian/cảnh. Không huấn luyện mô hình, không dùng GPU, không có test set độc lập.
+
+Gói `kitti.zip` đã dùng có SHA-256 `1ab901eec94c6bb53182330aa8b3eaed92bc1df4c55a06b3abd8b8a2eca3b8f7`; script tải kiểm giá trị này. Ảnh/nhãn gốc không đưa lên Git. **Hân đang được giao xác minh điều khoản, nguồn gốc mirror và các cột quyền trong manifest**. Các giá trị `allowed`, giấy phép và `rights_checked_by=group` hiện có trong CSV được tạo sơ bộ, chưa được coi là kết luận kiểm quyền. Nếu chưa chứng minh được quyền dùng một mẫu, phải chuyển sang `review`/`excluded` và ghi lại phạm vi phép đo; không tuyên bố kết quả trên 120 ảnh khi đã loại mẫu.
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+Đã chạy với Python 3.12 trên Windows; các phiên bản thư viện được khóa trong `requirements.txt` (`ImageHash 4.3.2`, `Pillow 13.0.0`, `pandas 3.1.1`, `numpy 2.5.4`, `scipy 1.18.1`, `PyWavelets 1.8.0`, `python-dateutil 4.0.0`, `tzdata 2026.6`). Lệnh từ thư mục repo:
+
+```powershell
+python -m pip install -r requirements.txt
+python download_kitti.py
+python analyze_duplicates.py
+python -m unittest discover -s tests -v
+# Chỉ sau khi CSV kiểm tay/ô/cảnh đã được sửa:
+python evaluate_coverage.py
+```
+
+`download_kitti.py` kiểm checksum và chọn 120 ảnh; `analyze_duplicates.py` xét 7.140 cặp, ghi `evidence/phash_candidates.csv` gồm `left_id,right_id,phash_distance`, không ghi đè CSV của người kiểm. `evaluate_coverage.py` kiểm ID, quyền, ô và quota trước khi ghi `evidence/coverage_summary.csv`. Có thể demo ngay việc tạo lại 7 ứng viên; demo bảng độ phủ phải đợi CSV được xác minh.
 
 ### Đối chứng và kết quả
 
-[Nêu đối chứng, điều kiện so sánh, bảng kết quả, đơn vị đếm và đường dẫn tới bằng chứng. Ghi tử số và mẫu số với các tỷ lệ.]
+Hai cách đếm dùng cùng kho, cùng nhãn tạo ô, cùng quota 15 cảnh/ô: **đối chứng** `n_images` đếm ảnh; **đề xuất** `n_scenes_known` đếm `scene_id` khác nhau. Một cảnh ở nhiều ô được tính một lần trong từng ô. Nếu còn `scene_id=unknown`, báo khoảng `n_scenes_min..n_scenes_max` và `gap_scenes_min..gap_scenes_max`, không công bố một số thiếu chính xác. Cột/bằng chứng: `data_manifest.csv`, `evidence/observations.csv`, `evidence/quota.csv`, `evidence/pairs.csv`, `evidence/phash_candidates.csv`; bảng kết quả sẽ là `evidence/coverage_summary.csv`.
+
+**Kết quả đã đo được:** 120 ảnh tạo 7.140 cặp không thứ tự; có **7/7.140 cặp (0,098%)** đạt pHash ≤ 8. Đây là *tỷ lệ cặp ứng viên*, **không phải** tỷ lệ cặp thật sự cùng cảnh, số cảnh độc lập hay mức cải thiện độ phủ. Hiện chưa có bảng độ phủ hợp lệ: `observations.csv` còn `day_unknown`, không nằm trong bốn ô quota đã chốt. `evaluate_coverage.py` cố ý dừng với lỗi chỉ rõ mẫu `000002`, nên chưa có số cảnh sau gộp hay số cảnh thiếu để báo.
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Mô tả ít nhất một ca sai hoặc một giới hạn của phương pháp. Nêu cách xử lý hoặc cách kiểm chứng tiếp.]
+Trong kiểm tra trực quan **sơ bộ** trên các ảnh `000028` và `000130`, nền tĩnh/góc máy trông tương ứng nhưng khoảng cách pHash là **16 > 8**. Đây là **ứng viên bỏ sót**, cần Hân kiểm độc lập theo định nghĩa cảnh trước khi kết luận. Ngưỡng pHash có thể bỏ sót khi đối tượng di chuyển trong cùng khung; cũng có thể gộp hai nơi khác nhau có bố cục giống. Việc gán 120 ảnh vào một cảnh theo tên gần nhau ở CSV cũ không có căn cứ. Bước tiếp theo là xem cả 120 ảnh, sửa `group_id`/`scene_id`, gán ô từ nhãn, kiểm mọi ứng viên và ca bỏ sót, rồi mới chạy phép tính đối chứng.
 
 ### Demo và đóng góp
 
-[Ghi mỗi thành viên làm gì, bước đã demo và lời giải thích một ca sai. Nếu có thử thách bổ sung, dẫn tới phần minh chứng.]
+**Phong:** đã chuẩn bị script tải/chọn ảnh có checksum, script pHash chỉ tạo ứng viên, phép tính đối chứng có kiểm tra dữ liệu, protocol và hướng dẫn chạy lại. Đã chạy được bước tải lại từ ZIP có sẵn và tạo 7 ứng viên; chưa demo bảng độ phủ hợp lệ. **Hân:** được phân công xác minh nguồn/quyền, xem ảnh và gán cảnh/ô, ghi ca gộp sai/bỏ sót; **chưa ghi là đã hoàn thành** khi chưa nhận bằng chứng. Nhóm sẽ bổ sung log/bước demo thật, kết quả cuối và xác nhận phần đóng góp trước khi đổi `status` khỏi `draft`.
