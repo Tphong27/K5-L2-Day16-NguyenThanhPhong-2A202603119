@@ -52,3 +52,15 @@ Trên 28 cặp cùng cảnh: pHash ≤ 8 gộp đúng 7/7 = 1,00 (precision) nh�
 - **pHash bỏ sót do người/xe di chuyển:** S000028 có 6 ảnh cùng một góc máy cố định, nhưng pHash ≤ 8 chỉ tạo hai cụm rời và bỏ sót hẳn 000054. Nếu chỉ dựa vào pHash, ô `vru_veh_0_1` sẽ bị đếm thừa cảnh.
 - **Ranh giới "cùng vị trí" khi xe tiến lên vài mét** (051/091, 041/115, 038/111) là quyết định chủ quan. Nếu tách các cặp này, số cảnh tăng 1 cho mỗi cặp: ô `vru_veh_0_1` tăng từ 10 lên 11, ô `no_vru_veh_0_1` từ 12 lên 13.
 - Chưa có metadata chuỗi/thời gian, nên `scene_basis=estimate`.
+
+## Đối chiếu bổ sung các cặp ranh giới (Codex, 2026-11-30)
+
+Trợ lý Codex đã xem lại **ảnh gốc độ phân giải đầy đủ** của ba cặp mà Hân đánh dấu “ca cần bàn”. Đây là đối chiếu thị giác có hỗ trợ AI, **không phải xác minh GPS/sequence metadata hoặc xác nhận trực tiếp của Phong**.
+
+| Cặp | Mốc nền đối chiếu | Quyết định theo protocol |
+| --- | --- | --- |
+| `000051–000091` | Biển Euromaster, dãy xe bên trái, rào công trường và trục đường cùng chồng lấn; góc máy dịch nhẹ. | Giữ cùng cảnh `S000051`. |
+| `000041–000115` | Hàng cây, nhà bên trái, biển tròn và mép đường cùng chồng lấn; xe tiến nhẹ. | Giữ cùng cảnh `S000041`. |
+| `000038–000111` | Hotel Sonne, dải cỏ giữa đường, dãy nhà bên phải trùng; xe tiến lên, đây là cặp kém chắc nhất. | Giữ cùng cảnh `S000038` trong ước lượng chính. |
+
+Quyết định giữ cả ba phù hợp quy tắc “cùng góc nhìn gần trùng” đang dùng cho các nhóm khác, nhưng phụ thuộc ranh giới chủ quan. Nếu tách cả ba, tổng cảnh tăng **105 → 108** và tổng thiếu theo cảnh giảm **8 → 6**; ô `vru_veh_0_1` vẫn thiếu **4** dù có **16 ảnh**. Vì vậy kết luận chính không đổi. Báo cáo vẫn dùng `scene_basis=estimate` và không trình bày 105 là ground truth độc lập.

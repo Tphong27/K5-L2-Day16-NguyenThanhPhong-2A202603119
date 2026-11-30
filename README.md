@@ -1,10 +1,10 @@
 # Lab 16 — Đề D: độ phủ và ảnh gần trùng
 
-Repo làm việc của nhóm **03119** (2 người). Trạng thái hiện tại là **phân tích sơ bộ**, chưa phải kết quả PoC đã kiểm chứng. Có 120 ảnh được chọn từ bản KITTI do Ultralytics đóng gói và 7 cặp ứng viên có khoảng cách pHash ≤ 8. Các cặp chưa được nhóm kiểm bằng mắt. Quy tắc đo nằm trong `submission_D/README.md` và `submission_D/submission.json`.
+PoC của nhóm **03119** (Phong và Hân). Trên 120 ảnh từ bản KITTI của Ultralytics, nhóm so sánh đếm **ảnh** với đếm **cảnh ước lượng từ kiểm ảnh** trong bốn ô điều kiện. Ô `vru_veh_0_1` có 16 ảnh nhưng chỉ 10 cảnh theo cách gán hiện tại, còn thiếu 5 cảnh so với quota 15. [Báo cáo đầy đủ và giới hạn](submission_D/README.md) giải thích cách gán, đối chứng và độ nhạy của kết quả.
 
-## Bắt đầu trên máy mới
+## Chạy lại
 
-Yêu cầu Python 3.12. Từ thư mục repo, chạy:
+Yêu cầu Python 3.12 và dung lượng trống cho ZIP khoảng 390 MB cùng bản giải nén. Trên PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -12,27 +12,17 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 python download_kitti.py
 python analyze_duplicates.py
-```
-
-`download_kitti.py` tải gói khoảng 390 MB từ [Ultralytics assets](https://github.com/ultralytics/assets/releases/download/v0.0.0/kitti.zip), kiểm SHA-256, giải nén rồi chọn 120 ảnh đầu tiên theo **tên** trong tập train (`000002.png` đến `000142.png`, có tên bị khuyết). Chọn theo tên **không chứng minh ảnh liên tiếp về thời gian hoặc cùng cảnh**. Cần chỗ trống cho gói tải và bản giải nén. Nếu đã có đúng dữ liệu, script kiểm và dùng lại.
-
-`analyze_duplicates.py` xét toàn bộ 7.140 cặp ảnh và chỉ ghi `submission_D/evidence/phash_candidates.csv` gồm ID và khoảng cách pHash. Script **không ghi đè** `pairs.csv`, `observations.csv`, `quota.csv` hoặc manifest. Hai thành viên điền `pairs.csv` sau khi kiểm ảnh thật. Ngưỡng 8 là quy tắc chọn ứng viên của PoC, không phải bảo đảm cùng cảnh.
-
-Khi đã sửa xong các CSV kiểm tay, chạy:
-
-```powershell
+python assign_cells.py
+python make_pairs.py
 python evaluate_coverage.py
+python audit_evidence.py
+python -m unittest discover -s tests -v
 ```
 
-Script kiểm tra ID, ô/quota, quyền dùng và mã cảnh rồi mới ghi `submission_D/evidence/coverage_summary.csv`. Mỗi ô có số ảnh thô, số cảnh đã biết, số ảnh chưa biết cảnh và khoảng thiếu cảnh. **Hiện lệnh này dừng có chủ ý** vì `observations.csv` còn `day_unknown` trong khi quota đã chốt bốn ô mới. Cần sửa dữ liệu theo `submission_D/README.md` trước khi công bố số liệu. Chạy kiểm tra logic bằng `python -m unittest discover -s tests -v`.
+Trên macOS/Linux, thay lệnh kích hoạt bằng `source .venv/bin/activate` và dùng `python3` nếu máy không có lệnh `python`.
 
-Ảnh gốc và gói tải không nằm trong Git vì manifest hiện ghi `share_allowed=no`; mỗi thành viên tự tải để làm việc. Chỉ commit mã và các bảng CSV được phép chia sẻ. Trước khi nộp, nhóm cần kiểm lại quyền sử dụng, đối chiếu bằng mắt, xác minh mã cảnh và hoàn thiện báo cáo. Đừng dùng các giá trị tạm trong CSV làm bằng chứng đã xác minh.
+`download_kitti.py` tải [gói KITTI từ Ultralytics assets](https://github.com/ultralytics/assets/releases/download/v0.0.0/kitti.zip), kiểm SHA-256, giải nén và chọn 120 ảnh đầu tiên **theo tên** trong tập train. Ảnh và nhãn gốc không nằm trong repo; mỗi người tự tải. Nếu ZIP đã có đúng phiên bản, script dùng lại.
 
-## Phân công nhóm
+`analyze_duplicates.py` chỉ tạo danh sách ứng viên pHash và không ghi đè bảng kiểm tay. `assign_cells.py` đọc nhãn YOLO và giữ mã cảnh kiểm tay đang có; `make_pairs.py` tạo lại bảng cặp; `evaluate_coverage.py` tính độ phủ; `audit_evidence.py` kiểm chéo các CSV, nhãn và checksum ảnh. Mã cảnh kiểm tay nằm trong `submission_D/data_manifest.csv` và `submission_D/evidence/observations.csv`; thuật toán không tự tái tạo được các quyết định kiểm ảnh.
 
-| Thành viên | Việc chính |
-| --- | --- |
-| Phong | Chuẩn bị mã tải/phát hiện ứng viên, phép tính đối chứng, tích hợp báo cáo. |
-| Hân | Xác minh nguồn/quyền, kiểm ảnh, gán cảnh và ô độ phủ, cung cấp ca sai/giới hạn. |
-
-Hai thành viên có thể điều chỉnh phân công và làm việc qua nhánh/PR sau khi clone.
+**Giới hạn quan trọng:** 105 mã cảnh là ước lượng có kiểm tay, vì bản dữ liệu này không có metadata vị trí/chuỗi để xác minh độc lập. PoC cho thấy lỗi **đếm ảnh như cảnh**, không chứng minh mô hình phát hiện vật thể cải thiện. Xem [ghi chú kiểm tay](submission_D/evidence/pair_review_notes.md) và phân tích độ nhạy trong báo cáo trước khi trình bày kết quả.

@@ -2,7 +2,7 @@
   "schema": "day16-codex-v1",
   "group_id": "03119",
   "track": "D",
-  "status": "draft",
+  "status": "completed",
   "protocol": {
     "pool": "120 ảnh PNG đầu tiên theo tên trong kitti_full/images/train của bản KITTI từ Ultralytics assets",
     "evaluation_unit": "scene",
