@@ -1,0 +1,5 @@
+cell_id,target,n_images,n_scenes_known,n_scene_unknown,n_scenes_min,n_scenes_max,gap_images,gap_scenes_min,gap_scenes_max
+no_vru_veh_0_1,15,13,12,0,12,12,2,3,3
+no_vru_veh_2plus,15,68,63,0,63,63,0,0,0
+vru_veh_0_1,15,16,10,0,10,10,0,5,5
+vru_veh_2plus,15,23,20,0,20,20,0,0,0
