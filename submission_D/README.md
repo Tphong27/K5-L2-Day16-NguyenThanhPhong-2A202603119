@@ -23,11 +23,11 @@ So sánh số ảnh trước khi gộp với số cảnh khác nhau sau khi gộ
 
 Quota 15 cảnh/ô là mục tiêu cân bằng **cho PoC**, không phải yêu cầu vận hành hay kết luận thống kê. Cả bốn ô đều có ảnh trong kiểm tra nhãn sơ bộ; quota không được chỉnh theo số cảnh sau gộp. Một cảnh có thể xuất hiện ở nhiều ô khi thành phần đối tượng thay đổi; chỉ đếm cảnh đó một lần **trong mỗi ô**.
 
-**Quy tắc gộp và kiểm.** Tính pHash 64 bit cho tất cả ảnh; khoảng cách Hamming ≤ 8 chỉ tạo cặp **ứng viên**. Trước khi dùng số liệu cuối, xem **cả 120 ảnh** để lập nhóm cảnh theo mốc nền/góc máy; kiểm trực quan cả 7 cặp ứng viên và đối chiếu nhóm kiểm tay để tìm cặp cùng cảnh mà pHash bỏ sót. Ghi vào `pairs.csv`: `grouped=true/false` theo kết quả ngưỡng, `near_duplicate=true/false` theo kiểm trực quan, `reference` trỏ tới ghi chú ID và lý do trong báo cáo; ghi cả gộp sai và bỏ sót. Quan sát sơ bộ thấy `000028` và `000130` có cùng nền cố định dù pHash cách nhau 16; đây là ca cần hai thành viên kiểm lại, chưa phải nhãn cuối. Không dùng script pHash làm bằng chứng kiểm tay.
+**Quy tắc gộp và kiểm.** Tính pHash 64 bit cho tất cả ảnh; khoảng cách Hamming ≤ 8 chỉ tạo cặp **ứng viên**. Trước khi dùng số liệu cuối, xem **cả 120 ảnh** để lập nhóm cảnh theo mốc nền/góc máy; kiểm trực quan cả 7 cặp ứng viên và đối chiếu nhóm kiểm tay để tìm cặp cùng cảnh mà pHash bỏ sót. Ghi vào `pairs.csv`: `grouped=true/false` theo kết quả ngưỡng, `near_duplicate=true/false` theo kiểm trực quan, `reference` trỏ tới ghi chú ID và lý do trong báo cáo; ghi cả gộp sai và bỏ sót. Ví dụ: `000028` và `000130` có cùng nền cố định dù pHash cách nhau 16; khi kiểm tay đã gộp vào cảnh `S000028` (xem `evidence/pair_review_notes.md`). Không dùng script pHash làm bằng chứng kiểm tay.
 
 **Bảng phải xuất và cách tính.** Với mỗi ô, báo `target`, `n_images` (đối chứng), `n_scenes_known` (số `scene_id` khác `unknown`), `n_scene_unknown` (số ảnh chưa xác định cảnh), `gap_images=max(0,target-n_images)` và khoảng thiếu cảnh. Nếu gọi `K=n_scenes_known`, `U=n_scene_unknown`, thì số cảnh thật nằm trong `[K,K+U]`; khoảng thiếu nằm trong `[max(0,target-(K+U)), max(0,target-K)]`. Khi `U=0`, khoảng này thành một số chính xác. Báo riêng ảnh có `cell_id=unknown`; không tính chúng vào bốn ô hoặc coi mỗi ảnh không rõ cảnh là một cảnh độc lập. Bảng trong báo cáo cần dẫn tới `data_manifest.csv`, `evidence/observations.csv`, `evidence/pairs.csv`, `evidence/quota.csv` và ghi số cặp đã kiểm, ca sai/giới hạn, kế hoạch thu bù từng ô.
 
-**Tình trạng CSV hiện tại:** `data_manifest.csv` và `observations.csv` vẫn mang mã cảnh chung và ô `day_unknown` từ lần chạy sơ bộ; `pairs.csv` đang có 7 giá trị `near_duplicate=true` do **phiên bản script cũ** tự điền. Các giá trị này **không phù hợp protocol đã chốt** và phải được thay bằng kết quả gán nhãn/kiểm tay trước khi tính bảng cuối hoặc chuyển `status` khỏi `draft`. Script `analyze_duplicates.py` hiện tại chỉ ghi `phash_candidates.csv`, nên có thể chạy lại mà không ghi đè các CSV cần kiểm tay.
+**Tình trạng CSV hiện tại:** mã cảnh chung và ô `day_unknown` từ lần chạy sơ bộ đã được thay. `observations.csv` có `cell_id` gán từ nhãn YOLO bằng `assign_cells.py` và `scene_id` gán bằng kiểm tay trên cả 120 ảnh (105 cảnh, 0 ảnh `unknown`); `group_id` trong `data_manifest.csv` dùng cùng mã cảnh. `pairs.csv` được tạo lại bằng `make_pairs.py` từ `scene_id` kiểm tay và `phash_candidates.csv`, gồm 38 cặp đã kiểm. Còn mở: 3 ca ranh giới "cùng vị trí" (051/091, 041/115, 038/111) chờ thành viên thứ hai xác nhận, và các cột quyền trong manifest chưa được kiểm xong (xem mục *Dữ liệu và quyền sử dụng*). Vì vậy `status` vẫn là `draft`. Script `analyze_duplicates.py` chỉ ghi `phash_candidates.csv`, nên có thể chạy lại mà không ghi đè các CSV kiểm tay.
 
 ## Nộp bài theo 4 bước
 
@@ -128,7 +128,7 @@ img-01,img-02,true,true,README.md
 
 ### Vấn đề và nghiên cứu
 
-**Câu hỏi:** cùng một kho 120 ảnh, nếu đếm ảnh thô thay vì cảnh khác nhau thì đánh giá độ phủ của bốn ô đối tượng bị lệch bao nhiêu? Giả thuyết là một số ảnh có cùng góc máy/nền tĩnh nên đếm ảnh có thể lạc quan hơn đếm cảnh. Đây là giả thuyết cần kiểm, **chưa có số cảnh đã xác minh**.
+**Câu hỏi:** cùng một kho 120 ảnh, nếu đếm ảnh thô thay vì cảnh khác nhau thì đánh giá độ phủ của bốn ô đối tượng bị lệch bao nhiêu? Giả thuyết là một số ảnh có cùng góc máy/nền tĩnh nên đếm ảnh có thể lạc quan hơn đếm cảnh. Kết quả ở mục *Đối chứng và kết quả* ủng hộ giả thuyết này (ô `vru_veh_0_1`: 16 ảnh nhưng chỉ 10 cảnh); số cảnh vẫn là ước lượng kiểm tay (`scene_basis=estimate`).
 
 Đã đọc [Christoph Zauner, *Implementation and Benchmarking of Perceptual Image Hash Functions* (2010)](https://www.phash.org/docs/pubs/thesis_zauner.pdf) để hiểu cách dùng dấu vân tay thị giác và các giới hạn khi so sánh ảnh. Đã đối chiếu với [mã nguồn `phash` của ImageHash](https://github.com/JohannesBuchner/imagehash/blob/master/imagehash/__init__.py): bản Python dùng ảnh xám, thu về 32×32, lấy khối hệ số DCT 8×8 và so với trung vị để tạo 64 bit. Khoảng cách Hamming ≤ 8 là **ngưỡng ứng viên do nhóm chọn**, không phải ngưỡng được hai nguồn trên chứng minh là đúng cho KITTI. Ưu điểm là đơn giản, chạy CPU trên 120 ảnh; hạn chế là thay đổi người/xe hoặc góc chụp có thể làm bỏ sót/gộp sai. Vì vậy kiểm trực quan và đối chứng độc lập là bắt buộc.
 
@@ -146,23 +146,50 @@ Gói `kitti.zip` đã dùng có SHA-256 `1ab901eec94c6bb53182330aa8b3eaed92bc1df
 python -m pip install -r requirements.txt
 python download_kitti.py
 python analyze_duplicates.py
+python assign_cells.py
+# scene_id trong observations.csv và group_id trong manifest được điền bằng kiểm tay, không có script
+python make_pairs.py
 python -m unittest discover -s tests -v
-# Chỉ sau khi CSV kiểm tay/ô/cảnh đã được sửa:
 python evaluate_coverage.py
 ```
 
-`download_kitti.py` kiểm checksum và chọn 120 ảnh; `analyze_duplicates.py` xét 7.140 cặp, ghi `evidence/phash_candidates.csv` gồm `left_id,right_id,phash_distance`, không ghi đè CSV của người kiểm. `evaluate_coverage.py` kiểm ID, quyền, ô và quota trước khi ghi `evidence/coverage_summary.csv`. Có thể demo ngay việc tạo lại 7 ứng viên; demo bảng độ phủ phải đợi CSV được xác minh.
+`download_kitti.py` kiểm checksum và chọn 120 ảnh; `analyze_duplicates.py` xét 7.140 cặp, ghi `evidence/phash_candidates.csv` gồm `left_id,right_id,phash_distance`, không ghi đè CSV của người kiểm. `assign_cells.py` đọc nhãn YOLO và chỉ cập nhật cột `cell_id` trong `observations.csv`. `make_pairs.py` tạo `evidence/pairs.csv` từ `scene_id` kiểm tay (`near_duplicate`) và ứng viên pHash (`grouped`), cộng thêm danh sách cặp đã xem nhưng kết luận khác cảnh. `evaluate_coverage.py` kiểm ID, quyền, ô và quota trước khi ghi `evidence/coverage_summary.csv`.
+
+Đã chạy lại trên macOS với Python 3.12: 2 test đạt, `evaluate_coverage.py` ghi bảng 4 ô, 120 ảnh, 0 ảnh chưa rõ ô, kết quả trùng với `coverage_summary.csv` đã nộp. Lưu ý: các script dùng cú pháp kiểu `int | str`, nên **cần Python ≥ 3.10**; Python 3.9 sẽ báo `TypeError`.
 
 ### Đối chứng và kết quả
 
 Hai cách đếm dùng cùng kho, cùng nhãn tạo ô, cùng quota 15 cảnh/ô: **đối chứng** `n_images` đếm ảnh; **đề xuất** `n_scenes_known` đếm `scene_id` khác nhau. Một cảnh ở nhiều ô được tính một lần trong từng ô. Nếu còn `scene_id=unknown`, báo khoảng `n_scenes_min..n_scenes_max` và `gap_scenes_min..gap_scenes_max`, không công bố một số thiếu chính xác. Cột/bằng chứng: `data_manifest.csv`, `evidence/observations.csv`, `evidence/quota.csv`, `evidence/pairs.csv`, `evidence/phash_candidates.csv`; bảng kết quả sẽ là `evidence/coverage_summary.csv`.
 
-**Kết quả đã đo được:** 120 ảnh tạo 7.140 cặp không thứ tự; có **7/7.140 cặp (0,098%)** đạt pHash ≤ 8. Đây là *tỷ lệ cặp ứng viên*, **không phải** tỷ lệ cặp thật sự cùng cảnh, số cảnh độc lập hay mức cải thiện độ phủ. Hiện chưa có bảng độ phủ hợp lệ: `observations.csv` còn `day_unknown`, không nằm trong bốn ô quota đã chốt. `evaluate_coverage.py` cố ý dừng với lỗi chỉ rõ mẫu `000002`, nên chưa có số cảnh sau gộp hay số cảnh thiếu để báo.
+**Kết quả đã đo được** (nguồn: `evidence/coverage_summary.csv`, `scene_basis=estimate`):
+
+| `cell_id` | `target` | Ảnh (đối chứng) | Cảnh (đề xuất) | Thiếu theo ảnh | Thiếu theo cảnh |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `no_vru_veh_0_1` | 15 | 13 | 12 | 2 | 3 |
+| `no_vru_veh_2plus` | 15 | 68 | 63 | 0 | 0 |
+| `vru_veh_0_1` | 15 | 16 | 10 | **0** | **5** |
+| `vru_veh_2plus` | 15 | 23 | 20 | 0 | 0 |
+| Tổng | 60 | 120 | 105 | 2 | 8 |
+
+Không còn ảnh `cell_id=unknown` hay `scene_id=unknown`, nên khoảng thiếu là một số chính xác. Điểm chính: **đếm ảnh cho rằng ô `vru_veh_0_1` đã đủ quota (16 ≥ 15), nhưng đếm cảnh chỉ có 10, còn thiếu 5.** Nguyên nhân chủ yếu là cảnh `S000028` (sân trường, camera đứng yên) chiếm 6 ảnh. Tổng số cảnh thiếu tăng từ 2 (đếm ảnh) lên 8 (đếm cảnh).
+
+**Độ chính xác của pHash ≤ 8 so với kiểm tay** (38 cặp đã kiểm, chi tiết trong `evidence/pair_review_notes.md`): 7.140 cặp không thứ tự cho 7 ứng viên (0,098%); cả 7 đều đúng cùng cảnh (precision 7/7 = 1,00), không có cặp gộp sai. Nhưng trong 28 cặp cùng cảnh, pHash chỉ bắt được 7 (recall 7/28 = 0,25); 21 cặp bị bỏ sót có khoảng cách 10–24. Nếu chỉ dựa vào pHash để gộp, số cảnh sẽ bị đếm thừa và lỗ hổng ở `vru_veh_0_1` bị che một phần.
 
 ### Phân tích lỗi và bước tiếp theo
 
-Trong kiểm tra trực quan **sơ bộ** trên các ảnh `000028` và `000130`, nền tĩnh/góc máy trông tương ứng nhưng khoảng cách pHash là **16 > 8**. Đây là **ứng viên bỏ sót**, cần Hân kiểm độc lập theo định nghĩa cảnh trước khi kết luận. Ngưỡng pHash có thể bỏ sót khi đối tượng di chuyển trong cùng khung; cũng có thể gộp hai nơi khác nhau có bố cục giống. Việc gán 120 ảnh vào một cảnh theo tên gần nhau ở CSV cũ không có căn cứ. Bước tiếp theo là xem cả 120 ảnh, sửa `group_id`/`scene_id`, gán ô từ nhãn, kiểm mọi ứng viên và ca bỏ sót, rồi mới chạy phép tính đối chứng.
+**Ca sai của pHash.** Không gặp ca gộp sai (`grouped=true, near_duplicate=false`) trong 7 ứng viên. Lỗi chính là **bỏ sót**: cảnh `S000028` có 6 ảnh cùng góc máy cố định, chỉ người đi bộ thay đổi, nhưng pHash ≤ 8 chỉ tạo hai cụm rời {028, 070, 103} và {058, 130}, còn `000054` không vào cụm nào (khoảng cách 14–22). `S000016` cũng bị tách thành hai cụm. Ngược lại, có cặp pHash thấp (12–14) nhưng là hai nơi khác nhau (`000027–000072`, `000080–000128`), nên không thể chỉ nâng ngưỡng để tăng recall.
+
+**Giới hạn.**
+- Ba cặp `000051–000091`, `000041–000115`, `000038–000111` đang gộp chung cảnh, nhưng xe đã tiến lên vài mét nên ranh giới "cùng vị trí" là chủ quan; riêng `000038–000111` có xe đỗ khác nhau, có thể là hai lần đi qua cùng chỗ. Các ca này **chờ thành viên thứ hai xác nhận**. Nếu tách cả ba: `vru_veh_0_1` 10 → 11 cảnh (thiếu 4), `no_vru_veh_0_1` 12 → 13 (thiếu 2), `no_vru_veh_2plus` 63 → 64 (vẫn đủ). Kết luận chính (`vru_veh_0_1` thiếu cảnh dù đủ ảnh) không đổi.
+- Các cặp ngoài nhóm nghi cùng cảnh và ngoài pHash ≤ 18 chỉ được xem qua thumbnail, nên vẫn có thể còn bỏ sót.
+- Không có metadata chuỗi/thời gian, nên `scene_basis=estimate`.
+- Ô chỉ dựa trên thành phần đối tượng được gắn nhãn; không nói gì về thời tiết, ngày/đêm hay loại đường.
+
+**Kế hoạch thu bù** (theo lượt cảnh trong ô, quota giữ nguyên 15):
+- `vru_veh_0_1`: cần thêm **5 cảnh mới** có người đi bộ/người đi xe đạp và tối đa 1 xe (vỉa hè, khu dân cư, quanh trường học). Lấy từ phần còn lại của tập KITTI train, ưu tiên ảnh khác vị trí với 10 cảnh hiện có; không lấy thêm khung hình từ `S000028`.
+- `no_vru_veh_0_1`: cần thêm **3 cảnh mới** đường vắng (không người, tối đa 1 xe).
+- Mỗi ảnh thu bù phải đi qua cùng quy trình: gán ô từ nhãn, kiểm tay cảnh so với kho hiện có, rồi chạy lại `evaluate_coverage.py`.
 
 ### Demo và đóng góp
 
-**Phong:** đã chuẩn bị script tải/chọn ảnh có checksum, script pHash chỉ tạo ứng viên, phép tính đối chứng có kiểm tra dữ liệu, protocol và hướng dẫn chạy lại. Đã chạy được bước tải lại từ ZIP có sẵn và tạo 7 ứng viên; chưa demo bảng độ phủ hợp lệ. **Hân:** được phân công xác minh nguồn/quyền, xem ảnh và gán cảnh/ô, ghi ca gộp sai/bỏ sót; **chưa ghi là đã hoàn thành** khi chưa nhận bằng chứng. Nhóm sẽ bổ sung log/bước demo thật, kết quả cuối và xác nhận phần đóng góp trước khi đổi `status` khỏi `draft`.
+**Phong:** đã chuẩn bị script tải/chọn ảnh có checksum, script pHash chỉ tạo ứng viên, phép tính đối chứng có kiểm tra dữ liệu, protocol và hướng dẫn chạy lại. Đã chạy được bước tải lại từ ZIP có sẵn và tạo 7 ứng viên; chưa demo bảng độ phủ hợp lệ. **Hân:** đã xem cả 120 ảnh và gán `scene_id` (105 cảnh), viết `assign_cells.py` (gán ô từ nhãn YOLO) và `make_pairs.py` (tạo `pairs.csv`), kiểm 38 cặp và ghi lý do, ca bỏ sót, giới hạn trong `evidence/pair_review_notes.md`, chạy ra bảng độ phủ cuối. **Chưa xong:** xác minh nguồn/quyền trong manifest. Trước khi đổi `status` khỏi `draft`, nhóm cần: Phong xác nhận 3 ca ranh giới, Hân hoàn tất phần quyền, và bổ sung log demo.
