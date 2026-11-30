@@ -1,0 +1,12 @@
+# Raw data is marked share_allowed=no in the manifest.
+/images_selected/
+/kitti_full/
+/kitti.zip
+
+# Local copies of assignment material and generated Python files.
+/K5-L2-Day16-Mau-Nop-Bai-A-E-v02.zip
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env

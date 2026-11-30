@@ -1,0 +1,8 @@
+left_id,right_id,grouped,near_duplicate,reference
+000016,000121,true,true,analyze_duplicates.py
+000028,000070,true,true,analyze_duplicates.py
+000028,000103,true,true,analyze_duplicates.py
+000051,000091,true,true,analyze_duplicates.py
+000058,000130,true,true,analyze_duplicates.py
+000067,000079,true,true,analyze_duplicates.py
+000070,000103,true,true,analyze_duplicates.py
