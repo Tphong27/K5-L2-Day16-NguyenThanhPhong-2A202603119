@@ -1,6 +1,6 @@
 # Lab 16 — Đề D: độ phủ và ảnh gần trùng
 
-PoC của nhóm **03119** (Phong và Hân). Trên 120 ảnh từ bản KITTI của Ultralytics, nhóm so sánh đếm **ảnh** với đếm **cảnh ước lượng từ kiểm ảnh** trong bốn ô điều kiện. Ô `vru_veh_0_1` có 16 ảnh nhưng chỉ 10 cảnh theo cách gán hiện tại, còn thiếu 5 cảnh so với quota 15. [Báo cáo đầy đủ và giới hạn](submission_D/README.md) giải thích cách gán, đối chứng và độ nhạy của kết quả.
+PoC của nhóm **03119** (Phong và Hân). Trên 120 ảnh từ bản KITTI của Ultralytics, nhóm so sánh đếm **ảnh** với đếm **cảnh ước lượng từ kiểm ảnh** trong bốn ô điều kiện. Ô `vru_veh_0_1` có 16 ảnh nhưng chỉ 10 cảnh theo cách gán hiện tại, còn thiếu 5 cảnh so với quota 15. [Báo cáo đầy đủ và giới hạn](submission_D/REPORT.md) giải thích cách gán, đối chứng và độ nhạy của kết quả.
 
 ## Chạy lại
 
